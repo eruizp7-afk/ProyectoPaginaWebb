@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tracked Package | Logística Retail Inteligente</title>
+  
+  <!-- Fuentes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* --- 1. VARIABLES Y RESET --- */
+    :root {
+      /* Paleta Base (Claro) */
+      --blue: #0d4e9b;
+      --blue-hover: #093c7a;
+      --blue-light: #e6f0ff;
+      --orange: #ff7a00;
+      --orange-hover: #e56d00;
+      --dark: #102a44;
+      --light: #f7f9fc;
+      --text: #233657;
+      --text-secondary: #5d6a7a;
+      --bg-body: #eef3fb;
+      --bg-card: #ffffff;
+      --border: #dde3ec;
+      
+      /* Sombras y Radios */
+      --shadow-sm: 0 4px 6px rgba(16, 42, 68, 0.05);
+      --shadow-md: 0 12px 30px rgba(16, 42, 68, 0.08);
+      --shadow-lg: 0 24px 60px rgba(16, 42, 68, 0.12);
+      --radius: 18px;
+      
+      /* Config */
+      --font-main: 'Inter', system-ui, sans-serif;
+      --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+      --nav-height: 80px;
+    }
+
+    /* Variables Modo Oscuro */
+    [data-theme="dark"] {
+      --bg-body: #0f172a;
+      --bg-card: #1e293b;
+      --text: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --border: #334155;
+      --blue-light: rgba(13, 78, 155, 0.3);
+      --light: #0f172a; 
+      --shadow-sm: 0 4px 6px rgba(0,0,0,0.3);
+      --shadow-md: 0 12px 30px rgba(0,0,0,0.4);
+    }
+
+    html { scroll-behavior: smooth; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-main);
+      background: var(--bg-body);
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(13, 78, 155, 0.05) 0%, transparent 40%),
+        radial-gradient(circle at 90% 80%, rgba(255, 122, 0, 0.05) 0%, transparent 40%);
+      color: var(--text);
+      line-height: 1.6;
+      overflow-x: hidden;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    body.modal-open { overflow: hidden; }
+    a { color: inherit; text-decoration: none; transition: var(--transition); }
+    ul { list-style: none; }
+    button { font-family: inherit; }
+
+    /* --- 2. UTILIDADES --- */
+    .container { width: min(1200px, calc(100% - 32px)); margin: 0 auto; }
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .grid { display: grid; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-4 { gap: 1rem; }
+    .text-center { text-align: center; }
+    
+    .btn {
+      padding: 12px 24px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+      transition: var(--transition);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+    .btn-primary { background: var(--orange); color: white; box-shadow: 0 4px 12px rgba(255, 122, 0, 0.25); }
+    .btn-primary:hover { background: var(--orange-hover); transform: translateY(-2px); }
+    .btn-secondary { background: var(--bg-card); color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-ghost { background: transparent; color: var(--text-secondary); }
+    .btn-ghost:hover { background: rgba(0,0,0,0.05); color: var(--text); }
+    .btn-danger { background: #fee2e2; color: #ef4444; font-size: 0.85rem; padding: 8px 16px; }
+    .btn-danger:hover { background: #fecaca; }
+    [data-theme="dark"] .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+    /* --- 3. COMPONENTES UI --- */
+    
+    /* Toast Notification */
+    #toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 9999; display: flex; flex-direction: column; gap: 12px; pointer-events: none; }
+    .toast {
+      background: var(--bg-card);
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      border-left: 4px solid var(--blue);
+      min-width: 300px;
+      animation: slideInRight 0.4s ease forwards;
+      display: flex; align-items: center; gap: 12px;
+      color: var(--text);
+      pointer-events: auto;
+    }
+    @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* Header */
+    header { 
+      position: sticky; top: 0; z-index: 100; 
+      background: rgba(255, 255, 255, 0.85); 
+      backdrop-filter: blur(12px); 
+      border-bottom: 1px solid var(--border); 
+    }
+    [data-theme="dark"] header { background: rgba(30, 41, 59, 0.85); }
+    
+    .nav-row { padding: 16px 0; }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.25rem; color: var(--text); }
+    .brand span { color: var(--orange); }
+    .nav-links { display: flex; gap: 32px; }
+    .nav-links a { font-weight: 500; color: var(--text-secondary); }
+    .nav-links a:hover { color: var(--blue); }
+
+    /* --- 4. VISTA PÚBLICA (Landing) --- */
+    
+    /* Hero Section */
+    .hero { padding: 80px 0 60px; text-align: center; }
+    .hero h1 { font-size: clamp(2.5rem, 5vw, 4rem); margin-bottom: 24px; color: var(--text); line-height: 1.1; font-weight: 800; }
+    .hero p { font-size: 1.125rem; margin-bottom: 40px; color: var(--text-secondary); max-width: 600px; margin-left: auto; margin-right: auto; }
+
+    /* Tracking Widget */
+    .tracking-widget {
+      background: var(--bg-card);
+      padding: 8px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-lg);
+      display: inline-flex;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 60px;
+      border: 1px solid var(--border);
+      transition: transform 0.2s;
+    }
+    .tracking-widget:focus-within { transform: scale(1.02); border-color: var(--blue); }
+    .tracking-widget input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 12px 24px;
+      font-size: 1rem;
+      color: var(--text);
+      outline: none;
+    }
+
+    /* Animación Camión (2D Hero) */
+    .hero-visual { margin-top: 40px; position: relative; height: 300px; width: 100%; display: flex; align-items: center; justify-content: center; }
+    .tracking-map-anim {
+      position: relative; width: 100%; height: 2px; background: var(--border);
+      max-width: 800px; margin: 0 auto;
+    }
+    .tracking-map-anim::before {
+      content: ''; position: absolute; left: 0; top: 0; height: 100%; width: 0%;
+      background: var(--blue); animation: fillLine 3s ease-in-out infinite;
+    }
+    @keyframes fillLine { 0% { width: 0%; left: 0; } 50% { width: 100%; left: 0; } 100% { width: 0%; left: 100%; } }
+    
+    .moving-truck {
+      position: absolute; top: 50%; left: 0%; width: 40px; height: 40px;
+      background: var(--orange); border-radius: 8px; transform: translate(-50%, -50%);
+      display: flex; align-items: center; justify-content: center; color: white;
+      animation: moveTruck 3s ease-in-out infinite; z-index: 2;
+      box-shadow: 0 0 15px var(--orange);
+    }
+    @keyframes moveTruck { 0% { left: 0%; } 50% { left: 100%; } 100% { left: 0%; } }
+
+    /* Features Section */
+    .section-padding { padding: 80px 0; }
+    .section-header { text-align: center; margin-bottom: 60px; }
+    .section-header h2 { font-size: 2rem; margin-bottom: 12px; color: var(--text); }
+    
+    .feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 32px; }
+    .feature-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 32px; transition: var(--transition);
+    }
+    .feature-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-md); border-color: var(--blue); }
+    .feature-icon { width: 48px; height: 48px; background: var(--blue-light); color: var(--blue); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 20px; font-size: 1.5rem; }
+    .feature-card h3 { margin-bottom: 12px; color: var(--text); }
+    .feature-card p { color: var(--text-secondary); font-size: 0.95rem; }
+
+    /* About Section */
+    .about-section { background: var(--bg-card); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .about-content { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center; }
+    .about-text p { margin-bottom: 20px; color: var(--text-secondary); }
+    
+    /* --- ILUSTRACIÓN CSS (About Section) --- */
+    .about-illustration-container {
+      width: 100%;
+      height: 100%;
+      min-height: 350px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-body); 
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .art-element { position: absolute; }
+
+    /* El TEXTO "Tracked Package" */
+    .art-text {
+      bottom: 30px;
+      left: 30px;
+      z-index: 10;
+    }
+    .art-text h2 {
+      font-size: clamp(1.5rem, 4vw, 2.5rem);
+      font-weight: 800;
+      line-height: 1;
+      margin: 0;
+      color: var(--blue); 
+    }
+    .art-text span {
+      color: var(--orange); 
+      display: block;
+    }
+
+    /* El CAMIÓN */
+    .art-truck {
+      right: 10%;
+      bottom: 25%;
+      width: 240px;
+      height: 140px;
+      z-index: 2;
+    }
+    .truck-body {
+      position: absolute;
+      bottom: 20px;
+      right: 0;
+      width: 160px;
+      height: 100px;
+      background: #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    }
+    .truck-cab {
+      position: absolute;
+      bottom: 20px;
+      right: 145px;
+      width: 70px;
+      height: 80px;
+      background: #ffffff;
+      border-radius: 12px 0 0 12px;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.05);
+    }
+    .truck-window {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      width: 35px;
+      height: 30px;
+      background: #e0f2fe; 
+      border-radius: 4px;
+    }
+    .truck-wheel {
+      position: absolute;
+      bottom: 0;
+      width: 36px;
+      height: 36px;
+      background: #1e293b;
+      border-radius: 50%;
+      border: 3px solid #cbd5e1;
+    }
+    .wheel-back { right: 110px; }
+    .wheel-mid { right: 50px; }
+    .wheel-front { right: -20px; }
+
+    /* El OBRERO */
+    .art-worker {
+      right: 38%;
+      bottom: 20%;
+      width: 80px;
+      height: 160px;
+      z-index: 3;
+    }
+    .worker-head {
+      position: absolute;
+      top: 0;
+      left: 20px;
+      width: 40px;
+      height: 40px;
+      background: #fcd3b6; 
+      border-radius: 50%;
+      z-index: 2;
+    }
+    .worker-hat {
+      position: absolute;
+      top: -5px;
+      left: 15px;
+      width: 50px;
+      height: 15px;
+      background: var(--blue); 
+      border-radius: 10px 10px 0 0;
+      z-index: 3;
+    }
+    .worker-hat::before {
+      content: ''; position: absolute; bottom: -5px; left: -2px;
+      width: 54px; height: 8px; background: var(--blue); border-radius: 4px;
+    }
+    .worker-body {
+      position: absolute;
+      top: 35px;
+      left: 15px;
+      width: 50px;
+      height: 70px;
+      background: var(--blue); 
+      border-radius: 15px 15px 5px 5px;
+    }
+    .worker-arm {
+      position: absolute;
+      top: 45px;
+      right: 0;
+      width: 15px;
+      height: 50px;
+      background: var(--blue);
+      border-radius: 10px;
+      transform-origin: top center;
+      transform: rotate(25deg);
+    }
+    .worker-wrench {
+      position: absolute;
+      top: 85px;
+      right: -15px;
+      width: 60px;
+      height: 10px;
+      background: #94a3b8;
+      border-radius: 5px;
+      transform: rotate(-45deg);
+    }
+    .worker-wrench::after {
+      content: ''; position: absolute; left: -10px; top: -10px;
+      width: 30px; height: 30px; border: 8px solid #94a3b8;
+      border-right: none; border-bottom: none;
+      border-radius: 20px 0 0 0;
+      transform: rotate(45deg);
+    }
+
+    /* ICONOS FLOTANTES */
+    .art-pin {
+      top: 15%;
+      left: 20%;
+      width: 40px;
+      height: 40px;
+      z-index: 1;
+    }
+    .pin-head {
+      width: 40px; height: 40px; background: var(--blue);
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      animation: floatPin 3s ease-in-out infinite;
+    }
+    .pin-head::after {
+      content: ''; position: absolute; width: 16px; height: 16px;
+      background: white; border-radius: 50%; top: 12px; left: 12px;
+    }
+
+    .art-crosshair {
+      top: 25%;
+      left: 55%;
+      width: 60px; height: 60px;
+      border: 2px solid var(--blue);
+      border-radius: 50%;
+      opacity: 0.2;
+      animation: pulseCross 3s infinite;
+    }
+    .art-crosshair::before, .art-crosshair::after {
+      content: ''; position: absolute; background: var(--blue);
+      top: 50%; left: 50%; transform: translate(-50%, -50%);
+    }
+    .art-crosshair::before { width: 80%; height: 2px; }
+    .art-crosshair::after { width: 2px; height: 80%; }
+
+    @keyframes floatPin {
+      0%, 100% { transform: rotate(-45deg) translateY(0); }
+      50% { transform: rotate(-45deg) translateY(-10px); }
+    }
+    @keyframes pulseCross {
+      0% { transform: scale(1); opacity: 0.2; }
+      50% { transform: scale(1.2); opacity: 0.4; }
+      100% { transform: scale(1); opacity: 0.2; }
+    }
+
+    /* --- 5. VISTA PRIVADA (DASHBOARD) --- */
+    #dashboard-view { display: none; min-height: 100vh; background: var(--bg-body); }
+    .dash-layout { display: grid; grid-template-columns: 260px 1fr; min-height: 100vh; }
+    
+    .sidebar {
+      background: var(--bg-card); border-right: 1px solid var(--border);
+      padding: 24px; display: flex; flex-direction: column;
+    }
+    .sidebar-nav { flex: 1; }
+    
+    .sidebar-nav a {
+      display: flex; align-items: center; gap: 12px; padding: 12px;
+      border-radius: 8px; color: var(--text-secondary); margin-bottom: 4px;
+      transition: var(--transition);
+    }
+    .sidebar-nav a:hover, .sidebar-nav a.active { background: var(--blue-light); color: var(--blue); }
+
+    /* Estilos para jerarquía del Sidebar */
+    .sidebar-section-title {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
+      color: var(--text-secondary); font-weight: 700; 
+      margin: 24px 0 8px 12px;
+    }
+    .sidebar-sub-link {
+      padding-left: 44px !important; /* Indentación para subopciones */
+      font-size: 0.9rem;
+    }
+    
+    .dash-content { padding: 32px; overflow-y: auto; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px; margin-bottom: 32px; }
+    .stat-card { background: var(--bg-card); padding: 24px; border-radius: 16px; border: 1px solid var(--border); }
+    .stat-val { font-size: 2rem; font-weight: 800; color: var(--text); margin-top: 8px; }
+    .stat-label { color: var(--text-secondary); font-size: 0.9rem; }
+
+    .table-container { background: var(--bg-card); border-radius: 16px; border: 1px solid var(--border); overflow: hidden; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 16px 24px; text-align: left; border-bottom: 1px solid var(--border); color: var(--text); }
+    th { background: var(--bg-body); font-weight: 600; font-size: 0.85rem; color: var(--text-secondary); text-transform: uppercase; }
+    .status-badge { padding: 4px 10px; border-radius: 99px; font-size: 0.8rem; font-weight: 600; }
+    .status-delivered { background: #dcfce7; color: #166534; }
+    .status-transit { background: #dbeafe; color: #1e40af; }
+    .status-pending { background: #fef9c3; color: #854d0e; }
+
+    /* --- 6. MODALES --- */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; z-index: 1000;
+      opacity: 0; pointer-events: none; transition: opacity 0.3s;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal-content {
+      background: var(--bg-card); width: 90%; max-width: 500px; padding: 32px;
+      border-radius: 24px; box-shadow: var(--shadow-lg); position: relative;
+      transform: translateY(20px); transition: transform 0.3s; color: var(--text);
+    }
+    .modal-overlay.active .modal-content { transform: translateY(0); }
+    
+    /* Visor de Imágenes */
+    #visorImagenModal { justify-content: center; align-items: center; }
+    #visorImagenModal .modal-content { background: transparent; box-shadow: none; }
+    #visorImagenModal img#visor-imagen-principal { max-width: 90vw; max-height: 75vh; object-fit: contain; border-radius: 12px; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+    #visorImagenModal #visor-carrusel-miniaturas img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; opacity: 0.6; cursor: pointer; transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s; }
+    #visorImagenModal #visor-carrusel-miniaturas img.active { opacity: 1; transform: scale(1.05); box-shadow: 0 0 0 2px rgba(255,255,255,0.9); }
+    #visorImagenModal button { position: absolute; top: 20px; right: 20px; background: rgba(0,0,0,0.5); color: white; border-radius: 50%; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; border: none; cursor: pointer; }
+    
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+    .modal-title { font-size: 1.5rem; font-weight: 700; }
+    
+    /* Tabs (Login) */
+    .login-tabs { display: flex; gap: 16px; margin-bottom: 24px; border-bottom: 2px solid var(--border); }
+    .tabs-container { display: flex; gap: 24px; margin-bottom: 24px; border-bottom: 2px solid var(--border); }
+    .tab-btn { background: none; border: none; padding: 10px 0; color: var(--text-secondary); font-weight: 600; cursor: pointer; position: relative; bottom: -2px; }
+    .tab-btn.active { color: var(--blue); border-bottom: 2px solid var(--blue); }
+    .tab-content { display: none; animation: fadeIn 0.3s; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Forms */
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; color: var(--text); }
+    .form-input, .form-textarea {
+      width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 12px;
+      background: var(--bg-body); color: var(--text); font-family: inherit;
+    }
+    .form-input:focus, .form-textarea:focus { outline: none; border-color: var(--blue); }
+    .form-textarea { min-height: 100px; resize: vertical; }
+
+    /* Tracking Timeline */
+    .tracking-result-line { position: relative; padding-left: 30px; margin: 20px 0; border-left: 2px solid var(--border); }
+    .tracking-step { position: relative; margin-bottom: 24px; }
+    .tracking-step::before {
+      content: ''; position: absolute; left: -36px; top: 4px; width: 10px; height: 10px;
+      background: var(--border); border-radius: 50%; border: 2px solid var(--bg-card);
+    }
+    .tracking-step.completed::before { background: var(--blue); }
+    .tracking-step.active::before { background: var(--orange); box-shadow: 0 0 0 4px rgba(255,122,0,0.2); }
+    
+    footer { padding: 40px 0; text-align: center; color: var(--text-secondary); border-top: 1px solid var(--border); margin-top: auto; background: var(--bg-card); }
+
+    /* Mobile Responsive */
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .dash-layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; } 
+      .about-content { grid-template-columns: 1fr; }
+      .hero-visual { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- === SISTEMA DE TOASTS === -->
+  <div id="toast-container"></div>
+
+  <!-- === HEADER GLOBAL === -->
+  <header>
+    <div class="container nav-row justify-between">
+      <a href="#" class="brand" onclick="switchView('public')">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+        Tracked<span>Package</span>
+      </a>
+      
+      <!-- Navegación Pública -->
+      <nav class="nav-links" id="public-nav">
+        <a href="#features">Ventajas</a>
+        <a href="#about">Nosotros</a>
+        <a href="#" onclick="openModal('contactModal')">Contacto</a>
+      </nav>
+
+      <div class="flex gap-4 items-center">
+        <button class="btn btn-ghost" onclick="toggleTheme()" aria-label="Cambiar tema">
+          <span id="theme-icon">🌙</span>
+        </button>
+        <button id="btn-auth" class="btn btn-primary" onclick="openModal('authModal')">Acceso Clientes</button>
+        <button id="btn-logout" class="btn btn-secondary hidden" onclick="logout()">Salir</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- === VISTA PÚBLICA === -->
+  <div id="public-view">
+    <main class="container">
+      <!-- Hero -->
+      <section class="hero">
+        <span style="color:var(--orange); font-weight:700; letter-spacing:1px; text-transform:uppercase; font-size:0.85rem;">Logística Retail 2.0</span>
+        <h1>Rastreo inteligente para<br>paquetes valiosos</h1>
+        <p>Conecta tu tienda con la red de transporte más eficiente. Control total, notificaciones en tiempo real y clientes felices.</p>
+        
+        <form class="tracking-widget" onsubmit="handlePublicTrack(event)">
+          <input type="text" id="public-track-id" placeholder="Ingresa tu ID (ej. TP-8821)" required>
+          <button type="submit" class="btn btn-primary">Rastrear</button>
+        </form>
+
+        <div class="hero-visual">
+          <div class="tracking-map-anim">
+            <div class="moving-truck">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="section-padding">
+        <div class="section-header">
+          <h2>¿Por qué elegirnos?</h2>
+          <p style="color: var(--text-secondary);">La mejor tecnología logística para tu negocio</p>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon">📍</div>
+            <h3>Rastreo en Tiempo Real</h3>
+            <p>Monitorea cada paquete desde la recolección hasta la entrega con actualizaciones instantáneas.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">🛡️</div>
+            <h3>Entregas Seguras</h3>
+            <p>Protocolos de transporte y validación de reparto que reducen pérdidas y mejoran la satisfacción.</p>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">📈</div>
+            <h3>Optimización Retail</h3>
+            <p>Gestión de envíos pensada para comercios, con rutas inteligentes y notificaciones automatizadas.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- About -->
+      <section id="about" class="about-section section-padding">
+        <div class="about-content">
+          <div class="about-text">
+            <h2 style="margin-bottom: 20px; color: var(--text);">Sobre Tracked Package</h2>
+            <p>Somos un servicio diseñado para tiendas y almacenes que necesitan transparencia total en su cadena de distribución.</p>
+            <p>Combinamos tecnología de rastreo, comunicación constante y una interfaz intuitiva para que cada envío llegue a tiempo.</p>
+            <p>Nuestra misión es hacer que la logística retail sea más confiable y accesible, reduciendo el estrés de las entregas y apoyando una experiencia de compra moderna.</p>
+            <button class="btn btn-secondary" onclick="openModal('contactModal')">Contáctanos</button>
+          </div>
+          <div class="about-image">
+            <!-- ILUSTRACIÓN CSS PERSONALIZADA -->
+            <div class="about-illustration-container">
+              <!-- Texto -->
+              <div class="art-text art-element">
+                <h2>Tracked<span>Package</span></h2>
+              </div>
+
+              <!-- Obrero -->
+              <div class="art-worker art-element">
+                <div class="worker-head"></div>
+                <div class="worker-hat"></div>
+                <div class="worker-body"></div>
+                <div class="worker-arm"></div>
+                <div class="worker-wrench"></div>
+              </div>
+
+              <!-- Camión -->
+              <div class="art-truck art-element">
+                <div class="truck-cab">
+                  <div class="truck-window"></div>
+                </div>
+                <div class="truck-body"></div>
+                <div class="truck-wheel wheel-back"></div>
+                <div class="truck-wheel wheel-mid"></div>
+                <div class="truck-wheel wheel-front"></div>
+              </div>
+
+              <!-- Iconos Decorativos -->
+              <div class="art-pin art-element">
+                <div class="pin-head"></div>
+              </div>
+              <div class="art-crosshair art-element"></div>
+            </div>
+            <!-- FIN ILUSTRACIÓN -->
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="container">
+        <p>Tracked Package © 2026 · Servicio de logística retail basado en seguimiento inteligente.</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- === VISTA PRIVADA (DASHBOARD) === -->
+  <div id="dashboard-view">
+    <div class="dash-layout">
+      <aside class="sidebar">
+        <div class="brand" style="margin-bottom: 40px; padding-left: 12px;">
+          Tracked<span>Package</span>
+        </div>
+        
+        <nav class="sidebar-nav">
+          <a href="#" id="nav-dashboard" class="active" onclick="cambiarVistaAdmin('view-dashboard'); return false;">📊 Dashboard</a>
+          <a href="#" id="nav-envios" onclick="cambiarVistaAdmin('view-envios'); return false;">📦 Envíos</a>
+          <a href="#" id="nav-clientes" onclick="showToast('Vista de clientes no implementada aún'); return false;">👥 Clientes</a>
+          
+          <!-- SECCIÓN CATÁLOGO -->
+          <div class="sidebar-section-title">Catálogo</div>
+          <a href="#" id="nav-productos" class="sidebar-sub-link" onclick="cambiarVistaAdmin('view-productos'); return false;">📦 Productos</a>
+          <a href="#" id="nav-inventario" class="sidebar-sub-link" onclick="cambiarVistaAdmin('view-inventario'); return false;">📋 Inventario</a>
+          <a href="#" id="nav-categorias" class="sidebar-sub-link" onclick="cambiarVistaAdmin('view-categorias'); return false;">🏷️ Categorías</a>
+          <a href="#" id="nav-proveedores" class="sidebar-sub-link" onclick="cambiarVistaAdmin('view-proveedores'); return false;">🚚 Proveedores</a>
+          
+          <a href="#" style="margin-top: 16px;" onclick="showToast('Configuración próximamente'); return false;">⚙️ Configuración</a>
+        </nav>
+
+        <!-- Botón Borrar Caché -->
+        <div style="margin-top: auto; padding-top: 20px; border-top: 1px solid var(--border);">
+           <button class="btn btn-danger" style="width: 100%; justify-content: center;" onclick="clearCache()">
+             🗑️ Borrar Caché
+           </button>
+        </div>
+      </aside>
+      
+      <main class="dash-content">
+        <div id="view-dashboard" class="admin-view">
+          <div class="flex justify-between items-center" style="margin-bottom:32px;">
+            <h2 style="font-size:1.8rem; color:var(--text);">Resumen General</h2>
+            <button class="btn btn-primary" onclick="showToast('Función de nuevo envío simulada')">+ Nuevo Envío</button>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-label">Envíos Totales</div>
+              <div class="stat-val">1,248</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">En Tránsito</div>
+              <div class="stat-val" style="color:var(--blue);">342</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Entregados (Mes)</div>
+              <div class="stat-val" style="color:#10b981;">892</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">Ingresos</div>
+              <div class="stat-val" style="color:var(--orange);">$12.4k</div>
+            </div>
+          </div>
+
+          <h3 style="margin-bottom:16px; color:var(--text);">Últimos Movimientos</h3>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID Tracking</th>
+                  <th>Destinatario</th>
+                  <th>Fecha</th>
+                  <th>Estado</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-table-body">
+                <!-- JS llenará esto -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-productos" class="admin-view hidden">
+          <div class="flex justify-between items-center" style="margin-bottom:32px;">
+            <h2 style="font-size:1.8rem; color:var(--text);">Catálogo de Productos</h2>
+            <button class="btn btn-primary" onclick="openEntityModal('productos')">+ Nuevo Producto</button>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Imagen</th>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Categoría</th>
+                  <th>Precio</th>
+                  <th>Stock</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="productos-table-body">
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-inventario" class="admin-view hidden">
+          <div class="flex justify-between items-center" style="margin-bottom:32px;">
+            <h2 style="font-size:1.8rem; color:var(--text);">Inventario</h2>
+            <button class="btn btn-primary" onclick="openEntityModal('inventario')">+ Nuevo Registro</button>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Producto</th>
+                  <th>Ubicación</th>
+                  <th>Cantidad</th>
+                  <th>Nivel Mínimo</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="inventario-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-categorias" class="admin-view hidden">
+          <div class="flex justify-between items-center" style="margin-bottom:32px;">
+            <h2 style="font-size:1.8rem; color:var(--text);">Categorías</h2>
+            <button class="btn btn-primary" onclick="openEntityModal('categorias')">+ Nueva Categoría</button>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nombre</th>
+                  <th>Descripción</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="categorias-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-proveedores" class="admin-view hidden">
+          <div class="flex justify-between items-center" style="margin-bottom:32px;">
+            <h2 style="font-size:1.8rem; color:var(--text);">Proveedores</h2>
+            <button class="btn btn-primary" onclick="openEntityModal('proveedores')">+ Nuevo Proveedor</button>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Empresa</th>
+                  <th>Contacto</th>
+                  <th>Teléfono</th>
+                  <th>Email</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="proveedores-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="view-envios" class="admin-view hidden">
+          <div class="flex justify-between items-center" style="margin-bottom:32px;">
+            <h2 style="font-size:1.8rem; color:var(--text);">Envíos</h2>
+          </div>
+
+          <!-- Pestañas de Estado -->
+          <div class="tabs-container" style="margin-bottom:24px;">
+            <button class="tab-btn active" onclick="renderizarEnvios('todos')">Todos</button>
+            <button class="tab-btn" onclick="renderizarEnvios('pending')">Pendientes</button>
+            <button class="tab-btn" onclick="renderizarEnvios('transit')">En Tránsito</button>
+            <button class="tab-btn" onclick="renderizarEnvios('delivered')">Entregados</button>
+          </div>
+
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID de Tracking</th>
+                  <th>Estado</th>
+                  <th>Destinatario</th>
+                  <th>Notas</th>
+                  <th>Productos</th>
+                </tr>
+              </thead>
+              <tbody id="envios-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- === MODALES === -->
+
+  <!-- Modal Autenticación (Login / Registro) -->
+  <div id="authModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Clientes</h2>
+        <button class="btn btn-ghost" style="padding:4px;" onclick="closeModal('authModal')">✕</button>
+      </div>
+      
+      <div class="login-tabs">
+        <button class="tab-btn active" onclick="switchTab('login')">Ingresar</button>
+        <button class="tab-btn" onclick="switchTab('register')">Registrarse</button>
+      </div>
+
+      <!-- Form Login -->
+      <div id="login-tab" class="tab-content active">
+        <form onsubmit="handleLogin(event)">
+          <div class="form-group">
+            <label class="form-label">Usuario / Email</label>
+            <input type="text" class="form-input" placeholder="admin@tienda.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contraseña</label>
+            <input type="password" class="form-input" placeholder="••••••••" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Ingresar al Panel</button>
+        </form>
+      </div>
+
+      <!-- Form Registro -->
+      <div id="register-tab" class="tab-content">
+        <form onsubmit="handleRegister(event)">
+          <div class="form-group">
+            <label class="form-label">Usuario</label>
+            <input type="text" class="form-input" placeholder="Elige un usuario" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Correo electrónico</label>
+            <input type="email" class="form-input" placeholder="tu@email.com" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Empresa</label>
+            <input type="text" class="form-input" placeholder="Nombre de tu empresa" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contraseña</label>
+            <input type="password" class="form-input" placeholder="Crea una contraseña" required>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">Crear Cuenta</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Contacto -->
+  <div id="contactModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Contáctanos</h2>
+        <button class="btn btn-ghost" style="padding:4px;" onclick="closeModal('contactModal')">✕</button>
+      </div>
+      <form onsubmit="handleContact(event)">
+        <div class="form-group">
+          <label class="form-label">Nombre</label>
+          <input type="text" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mensaje</label>
+          <textarea class="form-textarea" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Enviar Mensaje</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Entidades del Catálogo -->
+  <div id="entityModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="entity-modal-title">Nuevo Registro</h2>
+        <button class="btn btn-ghost" style="padding:4px;" onclick="closeModal('entityModal')">✕</button>
+      </div>
+      <form id="entity-modal-form" onsubmit="handleEntitySubmit(event)">
+        <div id="entity-modal-fields"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Guardar</button>
+      </form>
+    </div>
+  </div>
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Mensaje</label>
+          <textarea class="form-textarea" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Enviar Mensaje</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Resultado de Rastreo -->
+  <div id="trackResultModal" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title">Estado del Envío</h2>
+        <button class="btn btn-ghost" style="padding:4px;" onclick="closeModal('trackResultModal')">✕</button>
+      </div>
+      
+      <div style="background:var(--bg-body); padding:16px; border-radius:12px; margin-bottom:24px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:0.85rem; color:var(--text-secondary);">ID de Seguimiento</div>
+          <div style="font-weight:700; font-size:1.2rem; color:var(--text);" id="res-track-id">TP-XXXX</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:0.85rem; color:var(--text-secondary);">Estado Actual</div>
+          <div style="font-weight:600; color:var(--orange);" id="res-track-status">En Ruta</div>
+        </div>
+      </div>
+
+      <div class="tracking-result-line" id="tracking-timeline">
+        <!-- Se llena con JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Visor de Imágenes -->
+  <div id="visorImagenModal" class="modal-overlay">
+    <div class="modal-content" style="background: transparent; box-shadow: none; max-width: 96vw; width: auto; padding: 0; position: relative;">
+      <button onclick="closeModal('visorImagenModal')" style="position:absolute; top:20px; right:20px; background:rgba(0,0,0,0.5); color:white; border-radius:50%; width:40px; height:40px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; border:none; cursor:pointer; z-index:10;">✕</button>
+      <img id="visor-imagen-principal" style="width:100%; max-width:90vw; max-height:75vh; object-fit:contain; border-radius:12px; box-shadow:0 24px 60px rgba(0,0,0,0.6);">
+      <div id="visor-carrusel-miniaturas" style="display: flex; gap: 12px; overflow-x: auto; padding-top: 16px; justify-content: center;"></div>
+    </div>
+  </div>
+
+  <script>
+    /* --- 1. CONFIGURACIÓN DE ALMACENAMIENTO (PERSISTENCIA) --- */
+    const STORAGE_KEYS = {
+      SESSION: 'tp_session_v1',
+      DASHBOARD_DATA: 'tp_dashboard_data_v1',
+      PRODUCTS_DATA: 'tp_products_data_v1',
+      INVENTARIO_DATA: 'tp_inventario_data_v1',
+      CATEGORIAS_DATA: 'tp_categorias_data_v1',
+      PROVEEDORES_DATA: 'tp_proveedores_data_v1'
+    };
+
+    // Funciones Helper para localStorage
+    const storage = {
+      setItem: (key, value) => localStorage.setItem(key, JSON.stringify(value)),
+      getItem: (key) => {
+        const item = localStorage.getItem(key);
+        return item ? JSON.parse(item) : null;
+      },
+      removeItem: (key) => localStorage.removeItem(key)
+    };
+
+    /* --- 2. ESTADO Y DATOS --- */
+    const defaultState = {
+      isLoggedIn: false,
+      theme: 'light'
+    };
+
+    let state = { ...defaultState };
+    let currentAdminView = 'view-dashboard';
+
+    const mockShipments = {
+      'TP-8821': { status: 'En Tránsito', statusType: 'transit', recipient: 'Maria Gonzalez', timeline: ['completed', 'completed', 'active', 'pending'] },
+      'TP-8820': { status: 'Entregado', statusType: 'delivered', recipient: 'Carlos Ruiz', timeline: ['completed', 'completed', 'completed', 'completed'] },
+      'TP-8819': { status: 'Pendiente', statusType: 'pending', recipient: 'Ana Lopez', timeline: ['completed', 'pending', 'pending', 'pending'] },
+    };
+
+    let dashboardData = [
+      { id: 'TP-8821', to: 'Maria Gonzalez', date: 'Hace 2h', status: 'transit', statusText: 'En Tránsito', productos: [{ nombre: 'Sistema POS Retail', cantidad: 1 }, { nombre: 'Etiquetas adhesivas', cantidad: 50 }], notasDestinatario: 'Dejar en portería' },
+      { id: 'TP-8820', to: 'Carlos Ruiz', date: 'Ayer', status: 'delivered', statusText: 'Entregado', productos: [{ nombre: 'Scanner de códigos', cantidad: 2 }], notasDestinatario: 'Llamar antes de entregar' },
+      { id: 'TP-8819', to: 'Ana Lopez', date: 'Ayer', status: 'pending', statusText: 'Pendiente', productos: [{ nombre: 'Impresora térmica', cantidad: 1 }], notasDestinatario: 'Entregar en oficina' },
+      { id: 'TP-8818', to: 'Jorge Diaz', date: 'Hace 2 días', status: 'delivered', statusText: 'Entregado', productos: [{ nombre: 'Etiquetas adhesivas', cantidad: 30 }], notasDestinatario: 'Dejar con vecino' },
+    ];
+
+    let productsData = [
+      { id: 'P-1001', nombre: 'Sistema POS Retail', categoria: 'Hardware', precio: 249.99, stock: 18, imagenes: ['https://picsum.photos/seed/pos/100/100'] },
+      { id: 'P-1002', nombre: 'Scanner de códigos', categoria: 'Electrónica', precio: 69.90, stock: 42, imagenes: ['https://picsum.photos/seed/scanner/100/100'] },
+      { id: 'P-1003', nombre: 'Etiquetas adhesivas', categoria: 'Suministros', precio: 12.50, stock: 120, imagenes: ['https://picsum.photos/seed/etiquetas/100/100'] },
+      { id: 'P-1004', nombre: 'Impresora térmica', categoria: 'Hardware', precio: 159.00, stock: 27, imagenes: ['https://picsum.photos/seed/impresora/100/100'] }
+    ];
+
+    let inventarioData = [
+      { id: 'I-2001', producto: 'Sistema POS Retail', ubicacion: 'Bodega A', cantidad: 18, nivelMinimo: 5 },
+      { id: 'I-2002', producto: 'Scanner de códigos', ubicacion: 'Estante 3', cantidad: 42, nivelMinimo: 10 },
+      { id: 'I-2003', producto: 'Etiquetas adhesivas', ubicacion: 'Bodega B', cantidad: 120, nivelMinimo: 30 },
+      { id: 'I-2004', producto: 'Impresora térmica', ubicacion: 'Estante 1', cantidad: 27, nivelMinimo: 8 }
+    ];
+
+    let categoriasData = [
+      { id: 'C-3001', nombre: 'Hardware', descripcion: 'Equipos físicos para puntos de venta y logística.' },
+      { id: 'C-3002', nombre: 'Electrónica', descripcion: 'Periféricos y accesorios tecnológicos.' },
+      { id: 'C-3003', nombre: 'Suministros', descripcion: 'Consumibles de oficina y etiquetas.' }
+    ];
+
+    let proveedoresData = [
+      { id: 'V-4001', empresa: 'LogiTec Solutions', contacto: 'Laura Méndez', telefono: '+34 612 345 678', email: 'laura@logitec.com' },
+      { id: 'V-4002', empresa: 'Retail Supplies SA', contacto: 'Carlos Peréz', telefono: '+34 698 765 432', email: 'carlos@retailsupplies.es' },
+      { id: 'V-4003', empresa: 'Impresoras 24/7', contacto: 'Ana López', telefono: '+34 622 334 455', email: 'ana@impresoras247.com' }
+    ];
+
+    const ENTITY_CONFIG = {
+      productos: {
+        title: 'Nuevo Producto',
+        fields: [
+          { name: 'nombre', label: 'Nombre', type: 'text', required: true },
+          { name: 'categoria', label: 'Categoría', type: 'text', required: true },
+          { name: 'precio', label: 'Precio', type: 'number', step: '0.01', required: true },
+          { name: 'stock', label: 'Stock', type: 'number', required: true },
+          { name: 'imagenes', label: 'Fotografías', type: 'file', accept: 'image/*', multiple: true, capture: 'environment', required: false }
+        ]
+      },
+      inventario: {
+        title: 'Nuevo Registro de Inventario',
+        fields: [
+          { name: 'producto', label: 'Producto', type: 'text', required: true },
+          { name: 'ubicacion', label: 'Ubicación', type: 'text', required: true },
+          { name: 'cantidad', label: 'Cantidad', type: 'number', required: true },
+          { name: 'nivelMinimo', label: 'Nivel Mínimo', type: 'number', required: true }
+        ]
+      },
+      categorias: {
+        title: 'Nueva Categoría',
+        fields: [
+          { name: 'nombre', label: 'Nombre', type: 'text', required: true },
+          { name: 'descripcion', label: 'Descripción', type: 'text', required: true }
+        ]
+      },
+      proveedores: {
+        title: 'Nuevo Proveedor',
+        fields: [
+          { name: 'empresa', label: 'Empresa', type: 'text', required: true },
+          { name: 'contacto', label: 'Contacto', type: 'text', required: true },
+          { name: 'telefono', label: 'Teléfono', type: 'text', required: true },
+          { name: 'email', label: 'Email', type: 'email', required: true }
+        ]
+      }
+    };
+
+    /* --- 3. INICIALIZACIÓN Y PERSISTENCIA --- */
+    function initApp() {
+      // Cargar sesión
+      const savedSession = storage.getItem(STORAGE_KEYS.SESSION);
+      if (savedSession) {
+        state = { ...state, ...savedSession };
+        applyTheme(state.theme);
+      }
+
+      // Cargar datos del dashboard
+      const savedData = storage.getItem(STORAGE_KEYS.DASHBOARD_DATA);
+      if (savedData) {
+        dashboardData = savedData;
+      }
+
+      // Cargar datos del catálogo
+      const savedProductos = storage.getItem(STORAGE_KEYS.PRODUCTS_DATA);
+      const savedInventario = storage.getItem(STORAGE_KEYS.INVENTARIO_DATA);
+      const savedCategorias = storage.getItem(STORAGE_KEYS.CATEGORIAS_DATA);
+      const savedProveedores = storage.getItem(STORAGE_KEYS.PROVEEDORES_DATA);
+
+      if (savedProductos) productsData = savedProductos;
+      if (savedInventario) inventarioData = savedInventario;
+      if (savedCategorias) categoriasData = savedCategorias;
+      if (savedProveedores) proveedoresData = savedProveedores;
+
+      renderizarProductos();
+      saveCatalogData();
+
+      // Verificar si debe ir directo al dashboard
+      if (state.isLoggedIn) {
+        switchView('dashboard');
+      }
+    }
+
+    function saveSession() {
+      storage.setItem(STORAGE_KEYS.SESSION, state);
+    }
+
+    function saveDashboardData() {
+      storage.setItem(STORAGE_KEYS.DASHBOARD_DATA, dashboardData);
+    }
+
+    function saveCatalogData() {
+      storage.setItem(STORAGE_KEYS.PRODUCTS_DATA, productsData);
+      storage.setItem(STORAGE_KEYS.INVENTARIO_DATA, inventarioData);
+      storage.setItem(STORAGE_KEYS.CATEGORIAS_DATA, categoriasData);
+      storage.setItem(STORAGE_KEYS.PROVEEDORES_DATA, proveedoresData);
+    }
+
+    function clearCache() {
+      if(confirm('¿Estás seguro de que quieres borrar toda la caché? Se cerrará la sesión.')) {
+        storage.removeItem(STORAGE_KEYS.SESSION);
+        storage.removeItem(STORAGE_KEYS.DASHBOARD_DATA);
+        storage.removeItem(STORAGE_KEYS.PRODUCTS_DATA);
+        storage.removeItem(STORAGE_KEYS.INVENTARIO_DATA);
+        storage.removeItem(STORAGE_KEYS.CATEGORIAS_DATA);
+        storage.removeItem(STORAGE_KEYS.PROVEEDORES_DATA);
+        location.reload(); 
+      }
+    }
+
+    /* --- 4. FUNCIONES DE UI --- */
+    
+    function toggleTheme() {
+      const body = document.body;
+      const icon = document.getElementById('theme-icon');
+      if (body.getAttribute('data-theme') === 'dark') {
+        body.removeAttribute('data-theme');
+        icon.innerText = '🌙';
+        state.theme = 'light';
+      } else {
+        body.setAttribute('data-theme', 'dark');
+        icon.innerText = '☀️';
+        state.theme = 'dark';
+      }
+      saveSession();
+    }
+
+    function applyTheme(theme) {
+      const icon = document.getElementById('theme-icon');
+      if (theme === 'dark') {
+        document.body.setAttribute('data-theme', 'dark');
+        if(icon) icon.innerText = '☀️';
+      } else {
+        document.body.removeAttribute('data-theme');
+        if(icon) icon.innerText = '🌙';
+      }
+    }
+
+    function cambiarVistaAdmin(viewId) {
+      currentAdminView = viewId;
+      document.querySelectorAll('.admin-view').forEach(view => view.classList.add('hidden'));
+      const target = document.getElementById(viewId);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.sidebar-nav a').forEach(link => link.classList.remove('active'));
+      const linkMap = {
+        'view-dashboard': 'nav-dashboard',
+        'view-envios': 'nav-envios',
+        'view-productos': 'nav-productos',
+        'view-inventario': 'nav-inventario',
+        'view-categorias': 'nav-categorias',
+        'view-proveedores': 'nav-proveedores'
+      };
+      const activeLink = document.getElementById(linkMap[viewId]);
+      if (activeLink) activeLink.classList.add('active');
+
+      if (viewId === 'view-envios') renderizarEnvios();
+      if (viewId === 'view-productos') renderizarProductos();
+      if (viewId === 'view-inventario') renderizarInventario();
+      if (viewId === 'view-categorias') renderizarCategorias();
+      if (viewId === 'view-proveedores') renderizarProveedores();
+    }
+
+    function openEntityModal(entity, item = null) {
+      const config = ENTITY_CONFIG[entity];
+      if (!config) return;
+
+      document.getElementById('entity-modal-title').innerText = item ? `Editar ${config.title.slice(6)}` : config.title;
+      const fieldsContainer = document.getElementById('entity-modal-fields');
+      fieldsContainer.innerHTML = '';
+
+      config.fields.forEach(field => {
+        let inputHtml = '';
+        if (field.type === 'file') {
+          inputHtml = `<input id="entity-${field.name}" name="${field.name}" class="form-input" type="${field.type}" ${field.accept ? `accept="${field.accept}"` : ''} ${field.multiple ? 'multiple' : ''} ${field.capture ? `capture="${field.capture}"` : ''} ${field.required ? 'required' : ''} />`;
+        } else {
+          inputHtml = `<input id="entity-${field.name}" name="${field.name}" class="form-input" type="${field.type}" ${field.step ? `step="${field.step}"` : ''} ${field.required ? 'required' : ''} />`;
+        }
+        fieldsContainer.innerHTML += `
+          <div class="form-group">
+            <label class="form-label" for="entity-${field.name}">${field.label}</label>
+            ${inputHtml}
+            ${field.name === 'imagenes' ? '<div id="preview-fotos" style="display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap;"></div>' : ''}
+          </div>
+        `;
+      });
+
+      const form = document.getElementById('entity-modal-form');
+      form.setAttribute('data-entity', entity);
+      form.setAttribute('data-edit-id', item ? item.id : '');
+      form.reset();
+
+      // Agregar event listener para previsualización de imágenes
+      const imagenesInput = document.getElementById('entity-imagenes');
+      if (imagenesInput) {
+        imagenesInput.addEventListener('change', function(e) {
+          const files = Array.from(e.target.files);
+          const previewContainer = document.getElementById('preview-fotos');
+          previewContainer.innerHTML = '';
+
+          if (files.length > 5) {
+            showToast('Solo puedes subir un máximo de 5 fotografías');
+            e.target.files = new DataTransfer().files; // Limpiar archivos
+            // Recortar a 5
+            const dt = new DataTransfer();
+            files.slice(0, 5).forEach(file => dt.items.add(file));
+            e.target.files = dt.files;
+            // Reprocesar con los primeros 5
+            const limitedFiles = Array.from(e.target.files);
+            limitedFiles.forEach(file => {
+              const imgUrl = URL.createObjectURL(file);
+              const img = document.createElement('img');
+              img.src = imgUrl;
+              img.style.width = '60px';
+              img.style.height = '60px';
+              img.style.borderRadius = '8px';
+              img.style.objectFit = 'cover';
+              previewContainer.appendChild(img);
+            });
+          } else {
+            files.forEach(file => {
+              const imgUrl = URL.createObjectURL(file);
+              const img = document.createElement('img');
+              img.src = imgUrl;
+              img.style.width = '60px';
+              img.style.height = '60px';
+              img.style.borderRadius = '8px';
+              img.style.objectFit = 'cover';
+              previewContainer.appendChild(img);
+            });
+          }
+        });
+      }
+
+      if (item) {
+        config.fields.forEach(field => {
+          const input = document.getElementById(`entity-${field.name}`);
+          if (field.type === 'file') {
+            if (field.name === 'imagenes' && item.imagenes) {
+              const previewContainer = document.getElementById('preview-fotos');
+              previewContainer.innerHTML = '';
+              item.imagenes.forEach(imgSrc => {
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                img.style.width = '60px';
+                img.style.height = '60px';
+                img.style.borderRadius = '8px';
+                img.style.objectFit = 'cover';
+                previewContainer.appendChild(img);
+              });
+            }
+          } else {
+            input.value = item[field.name] || '';
+          }
+        });
+      }
+
+      openModal('entityModal');
+    }
+
+    function handleEntitySubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const entity = form.getAttribute('data-entity');
+      const editId = form.getAttribute('data-edit-id');
+      const config = ENTITY_CONFIG[entity];
+      if (!config) return;
+
+      const values = {};
+      let imagesPromise = Promise.resolve([]);
+
+      config.fields.forEach(field => {
+        const input = document.getElementById(`entity-${field.name}`);
+        if (field.type === 'file' && input.files.length > 0) {
+          if (field.name === 'imagenes') {
+            imagesPromise = Promise.all(Array.from(input.files).map(file => {
+              return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.readAsDataURL(file);
+              });
+            }));
+          }
+        } else if (field.type !== 'file') {
+          values[field.name] = field.type === 'number' ? Number(input.value) : input.value.trim();
+        }
+      });
+
+      imagesPromise.then(imagesData => {
+        if (imagesData.length > 0) values.imagenes = imagesData;
+
+        // Validación de duplicados
+        let isDuplicate = false;
+        if (entity === 'productos') {
+          isDuplicate = productsData.some(p => p.nombre.toLowerCase() === values.nombre.toLowerCase() && p.id !== editId);
+        } else if (entity === 'categorias') {
+          isDuplicate = categoriasData.some(c => c.nombre.toLowerCase() === values.nombre.toLowerCase() && c.id !== editId);
+        } else if (entity === 'proveedores') {
+          isDuplicate = proveedoresData.some(v => v.empresa.toLowerCase() === values.empresa.toLowerCase() && v.id !== editId);
+        }
+
+        if (isDuplicate) {
+          showToast('Ya existe un registro con ese nombre/empresa', 'error');
+          return;
+        }
+
+        if (editId) {
+          // Edición
+          if (entity === 'productos') {
+            const index = productsData.findIndex(p => p.id === editId);
+            if (index !== -1) {
+              productsData[index] = { ...productsData[index], ...values };
+            }
+          } else if (entity === 'inventario') {
+            const index = inventarioData.findIndex(i => i.id === editId);
+            if (index !== -1) {
+              inventarioData[index] = { ...inventarioData[index], ...values };
+            }
+          } else if (entity === 'categorias') {
+            const index = categoriasData.findIndex(c => c.id === editId);
+            if (index !== -1) {
+              categoriasData[index] = { ...categoriasData[index], ...values };
+            }
+          } else if (entity === 'proveedores') {
+            const index = proveedoresData.findIndex(v => v.id === editId);
+            if (index !== -1) {
+              proveedoresData[index] = { ...proveedoresData[index], ...values };
+            }
+          }
+        } else {
+          // Creación
+          if (entity === 'productos') {
+            productsData.unshift({
+              id: `P-${Date.now().toString().slice(-4)}`,
+              ...values,
+              imagenes: values.imagenes || []
+            });
+          } else if (entity === 'inventario') {
+            inventarioData.unshift({
+              id: `I-${Date.now().toString().slice(-4)}`,
+              ...values
+            });
+          } else if (entity === 'categorias') {
+            categoriasData.unshift({
+              id: `C-${Date.now().toString().slice(-4)}`,
+              ...values
+            });
+          } else if (entity === 'proveedores') {
+            proveedoresData.unshift({
+              id: `V-${Date.now().toString().slice(-4)}`,
+              ...values
+            });
+          }
+        }
+
+        saveCatalogData();
+        closeModal('entityModal');
+        showToast(editId ? 'Registro actualizado con éxito' : `${config.title} guardado con éxito`);
+
+        if (currentAdminView === 'view-productos') renderizarProductos();
+        if (currentAdminView === 'view-inventario') renderizarInventario();
+        if (currentAdminView === 'view-categorias') renderizarCategorias();
+        if (currentAdminView === 'view-proveedores') renderizarProveedores();
+      });
+    }
+
+    function deleteEntity(entity, id) {
+      if (!confirm('¿Estás seguro de que quieres eliminar este registro?')) return;
+
+      if (entity === 'productos') {
+        productsData = productsData.filter(p => p.id !== id);
+      } else if (entity === 'inventario') {
+        inventarioData = inventarioData.filter(i => i.id !== id);
+      } else if (entity === 'categorias') {
+        categoriasData = categoriasData.filter(c => c.id !== id);
+      } else if (entity === 'proveedores') {
+        proveedoresData = proveedoresData.filter(v => v.id !== id);
+      }
+
+      saveCatalogData();
+      showToast('Registro eliminado con éxito');
+
+      if (currentAdminView === 'view-productos') renderizarProductos();
+      if (currentAdminView === 'view-inventario') renderizarInventario();
+      if (currentAdminView === 'view-categorias') renderizarCategorias();
+      if (currentAdminView === 'view-proveedores') renderizarProveedores();
+    }
+
+    function switchView(viewName) {
+      const publicView = document.getElementById('public-view');
+      const dashboardView = document.getElementById('dashboard-view');
+      const btnAuth = document.getElementById('btn-auth');
+      const btnLogout = document.getElementById('btn-logout');
+      const publicNav = document.getElementById('public-nav');
+
+      if (viewName === 'dashboard') {
+        publicView.classList.add('hidden');
+        dashboardView.style.display = 'block';
+        btnAuth.classList.add('hidden');
+        btnLogout.classList.remove('hidden');
+        publicNav.classList.add('hidden');
+        populateDashboard();
+      } else {
+        dashboardView.style.display = 'none';
+        publicView.classList.remove('hidden');
+        btnAuth.classList.remove('hidden');
+        btnLogout.classList.add('hidden');
+        publicNav.classList.remove('hidden');
+      }
+      window.scrollTo(0,0);
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function abrirVisorImagen(srcUrl) {
+      const img = document.getElementById('visor-imagen-principal') || document.getElementById('imagenPantallaCompleta');
+      if (img) img.src = srcUrl;
+      openModal('visorImagenModal');
+    }
+
+    function abrirVisorGaleria(imagenesArray) {
+      const principal = document.getElementById('visor-imagen-principal');
+      const carousel = document.getElementById('visor-carrusel-miniaturas');
+      if (!Array.isArray(imagenesArray) || imagenesArray.length === 0) return;
+      principal.src = imagenesArray[0];
+      carousel.innerHTML = '';
+
+      imagenesArray.forEach((src, index) => {
+        const thumb = document.createElement('img');
+        thumb.src = src;
+        thumb.style.width = '60px';
+        thumb.style.height = '60px';
+        thumb.style.borderRadius = '12px';
+        thumb.style.objectFit = 'cover';
+        thumb.style.cursor = 'pointer';
+        thumb.style.opacity = index === 0 ? '1' : '0.6';
+        thumb.style.transition = 'opacity 0.2s, transform 0.2s, box-shadow 0.2s';
+        thumb.style.boxShadow = index === 0 ? '0 0 0 2px rgba(255,255,255,0.9)' : 'none';
+        if (index === 0) thumb.style.transform = 'scale(1.05)';
+
+        thumb.addEventListener('click', () => {
+          principal.src = src;
+          carousel.querySelectorAll('img').forEach(img => {
+            img.style.opacity = '0.6';
+            img.style.transform = 'scale(1)';
+            img.style.boxShadow = 'none';
+          });
+          thumb.style.opacity = '1';
+          thumb.style.transform = 'scale(1.05)';
+          thumb.style.boxShadow = '0 0 0 2px rgba(255,255,255,0.9)';
+        });
+
+        carousel.appendChild(thumb);
+      });
+
+      openModal('visorImagenModal');
+    }
+
+    window.onclick = function(event) {
+      if (event.target.classList.contains('modal-overlay')) {
+        event.target.classList.remove('active');
+        document.body.style.overflow = '';
+      }
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById(tabName + '-tab').classList.add('active');
+    }
+
+    /* --- 5. LÓGICA DE NEGOCIO --- */
+
+    function handleLogin(e) {
+      e.preventDefault();
+      closeModal('authModal');
+      showToast('Sesión iniciada correctamente');
+      state.isLoggedIn = true;
+      saveSession();
+      setTimeout(() => switchView('dashboard'), 500);
+    }
+
+    function handleRegister(e) {
+      e.preventDefault();
+      closeModal('authModal');
+      showToast('Registro exitoso. Por favor inicia sesión.');
+    }
+
+    function handleContact(e) {
+      e.preventDefault();
+      closeModal('contactModal');
+      showToast('Mensaje enviado. Te contactaremos pronto.');
+      e.target.reset();
+    }
+
+    function logout() {
+      state.isLoggedIn = false;
+      saveSession();
+      switchView('public');
+      showToast('Has cerrado sesión');
+    }
+
+    /* --- 6. RASTREO --- */
+
+    function handlePublicTrack(e) {
+      e.preventDefault();
+      const input = document.getElementById('public-track-id');
+      const id = input.value.trim();
+      if(!id) return;
+
+      const btn = e.target.querySelector('button');
+      const originalText = btn.innerText;
+      btn.innerText = 'Buscando...';
+      
+      setTimeout(() => {
+        btn.innerText = originalText;
+        input.value = ''; 
+        renderTrackingResult(id);
+        openModal('trackResultModal');
+      }, 800);
+    }
+
+    function renderTrackingResult(id) {
+      const resId = document.getElementById('res-track-id');
+      const resStatus = document.getElementById('res-track-status');
+      const timelineContainer = document.getElementById('tracking-timeline');
+      
+      let data = mockShipments[id.toUpperCase()]; 
+      
+      if (!data) {
+        const statuses = [
+          { text: 'En Tránsito', type: 'transit', pattern: ['completed', 'completed', 'active', 'pending'] },
+          { text: 'Entregado', type: 'delivered', pattern: ['completed', 'completed', 'completed', 'active'] },
+          { text: 'Pendiente', type: 'pending', pattern: ['active', 'pending', 'pending', 'pending'] }
+        ];
+        const random = statuses[Math.floor(Math.random() * statuses.length)];
+        data = { status: random.text, statusType: random.type, timeline: random.pattern };
+      }
+
+      resId.innerText = id.toUpperCase();
+      resStatus.innerText = data.status;
+      resStatus.style.color = data.statusType === 'delivered' ? '#10b981' : (data.statusType === 'pending' ? '#ca8a04' : 'var(--orange)');
+
+      const steps = [
+        { title: 'Recolectado', desc: 'El paquete ha sido recogido por el courier.' },
+        { title: 'En Centro de Distribución', desc: 'Llegada al hub regional.' },
+        { title: 'En Ruta', desc: 'El repartidor se dirige al destino final.' },
+        { title: 'Entregado', desc: 'Entrega completada.' }
+      ];
+
+      let html = '';
+      steps.forEach((step, index) => {
+        const stateClass = data.timeline[index]; 
+        html += `
+          <div class="tracking-step ${stateClass}">
+            <div style="font-weight:600; color:var(--text);">${step.title}</div>
+            <div style="font-size:0.9rem; color:var(--text-secondary);">${step.desc}</div>
+          </div>
+        `;
+      });
+      timelineContainer.innerHTML = html;
+    }
+
+    /* --- 7. DASHBOARD --- */
+
+    function populateDashboard() {
+      const tbody = document.getElementById('dashboard-table-body');
+      tbody.innerHTML = '';
+      
+      dashboardData.forEach(pkg => {
+        let badgeClass = 'status-pending';
+        if(pkg.status === 'transit') badgeClass = 'status-transit';
+        if(pkg.status === 'delivered') badgeClass = 'status-delivered';
+
+        const row = `
+          <tr>
+            <td style="font-weight:600; color:var(--blue);">${pkg.id}</td>
+            <td>${pkg.to}</td>
+            <td>${pkg.date}</td>
+            <td><span class="status-badge ${badgeClass}">${pkg.statusText}</span></td>
+            <td>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="showToast('Abriendo detalles ${pkg.id}...')">👁️</button>
+            </td>
+          </tr>
+        `;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function renderizarProductos() {
+      const tbody = document.getElementById('productos-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      productsData.forEach(producto => {
+        const primeraImagen = producto.imagenes && producto.imagenes.length > 0 ? producto.imagenes[0] : '';
+        const extraCount = producto.imagenes && producto.imagenes.length > 1 ? producto.imagenes.length - 1 : 0;
+        tbody.innerHTML += `
+          <tr>
+            <td>
+              <div style="position:relative; width:40px; height:40px; cursor:pointer;" onclick="abrirVisorGaleria(${JSON.stringify(producto.imagenes).replace(/"/g, '&quot;')})">
+                <img src="${primeraImagen}" alt="${producto.nombre}" style="width:40px; height:40px; border-radius:8px; object-fit:cover;">
+                ${extraCount > 0 ? `<div style="position:absolute; inset:0; background:rgba(0,0,0,0.6); border-radius:8px; display:flex; align-items:center; justify-content:center; color:white; font-size:0.8rem; font-weight:700;">+${extraCount}</div>` : ''}
+              </div>
+            </td>
+            <td style="font-weight:600; color:var(--blue);">${producto.id}</td>
+            <td>${producto.nombre}</td>
+            <td>${producto.categoria}</td>
+            <td>$${producto.precio.toFixed(2)}</td>
+            <td>${producto.stock}</td>
+            <td>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="openEntityModal('productos', ${JSON.stringify(producto).replace(/"/g, '&quot;')})">✏️</button>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="deleteEntity('productos', '${producto.id}')">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderizarInventario() {
+      const tbody = document.getElementById('inventario-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      inventarioData.forEach(item => {
+        tbody.innerHTML += `
+          <tr>
+            <td style="font-weight:600; color:var(--blue);">${item.id}</td>
+            <td>${item.producto}</td>
+            <td>${item.ubicacion}</td>
+            <td>${item.cantidad}</td>
+            <td>${item.nivelMinimo}</td>
+            <td>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="openEntityModal('inventario', ${JSON.stringify(item).replace(/"/g, '&quot;')})">✏️</button>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="deleteEntity('inventario', '${item.id}')">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderizarCategorias() {
+      const tbody = document.getElementById('categorias-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      categoriasData.forEach(categoria => {
+        tbody.innerHTML += `
+          <tr>
+            <td style="font-weight:600; color:var(--blue);">${categoria.id}</td>
+            <td>${categoria.nombre}</td>
+            <td>${categoria.descripcion}</td>
+            <td>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="openEntityModal('categorias', ${JSON.stringify(categoria).replace(/"/g, '&quot;')})">✏️</button>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="deleteEntity('categorias', '${categoria.id}')">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderizarProveedores() {
+      const tbody = document.getElementById('proveedores-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      proveedoresData.forEach(proveedor => {
+        tbody.innerHTML += `
+          <tr>
+            <td style="font-weight:600; color:var(--blue);">${proveedor.id}</td>
+            <td>${proveedor.empresa}</td>
+            <td>${proveedor.contacto}</td>
+            <td>${proveedor.telefono}</td>
+            <td>${proveedor.email}</td>
+            <td>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="openEntityModal('proveedores', ${JSON.stringify(proveedor).replace(/"/g, '&quot;')})">✏️</button>
+              <button class="btn btn-ghost" style="padding:4px;" onclick="deleteEntity('proveedores', '${proveedor.id}')">🗑️</button>
+            </td>
+          </tr>
+        `;
+      });
+    }
+
+    function renderizarEnvios(filtro = 'todos') {
+      const tbody = document.getElementById('envios-table-body');
+      if (!tbody) return;
+      tbody.innerHTML = '';
+
+      // Actualizar pestañas activas
+      document.querySelectorAll('.tabs-container .tab-btn').forEach(btn => btn.classList.remove('active'));
+      const activeBtn = document.querySelector(`.tabs-container .tab-btn[onclick="renderizarEnvios('${filtro}')"]`);
+      if (activeBtn) activeBtn.classList.add('active');
+
+      // Filtrar envíos
+      let enviosFiltrados = dashboardData;
+      if (filtro !== 'todos') {
+        enviosFiltrados = dashboardData.filter(envio => envio.status === filtro);
+      }
+
+      enviosFiltrados.forEach(envio => {
+        let badgeClass = 'status-pending';
+        if (envio.status === 'transit') badgeClass = 'status-transit';
+        if (envio.status === 'delivered') badgeClass = 'status-delivered';
+
+        // Resumen de productos
+        const productosResumen = envio.productos.map(p => `${p.cantidad}x ${p.nombre}`).join(', ');
+
+        tbody.innerHTML += `
+          <tr>
+            <td style="font-weight:600; color:var(--blue);">${envio.id}</td>
+            <td><span class="status-badge ${badgeClass}">${envio.statusText}</span></td>
+            <td>${envio.to}</td>
+            <td>${envio.notasDestinatario}</td>
+            <td>${productosResumen}</td>
+          </tr>
+        `;
+      });
+    }
+
+    /* --- 8. UTILIDADES --- */
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = 'toast';
+      t.innerHTML = `<span>${type === 'success' ? '✅' : '⚠️'}</span> ${msg}`;
+      container.appendChild(t);
+      setTimeout(() => {
+        t.style.opacity = '0';
+        t.style.transform = 'translateY(10px)';
+        setTimeout(() => t.remove(), 300);
+      }, 3000);
+    }
+
+    document.addEventListener('DOMContentLoaded', initApp);
+
+  </script>
+</body>
+</html>
